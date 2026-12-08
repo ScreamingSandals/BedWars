@@ -35,8 +35,9 @@ import org.screamingsandals.bedwars.lib.nms.accessors.*;
 
 public class ClassStorage {
 
-	public static final boolean IS_SPIGOT_SERVER = safeGetClass("org.spigotmc.SpigotConfig") != null;
 	public static final boolean IS_PAPER_SERVER = safeGetClass("com.destroystokyo.paper.ParticleBuilder") != null;
+	// 26.4+: Assume that any Paper server is also a Spigot server no matter the presence of SpigotConfig
+	public static final boolean IS_SPIGOT_SERVER = IS_PAPER_SERVER || safeGetClass("org.spigotmc.SpigotConfig") != null;
 	public static final boolean HAS_CHUNK_TICKETS = getMethod(Chunk.class, "addPluginChunkTicket", Plugin.class).getReflectedMethod() != null;
 
 	public static final @NotNull String CB_PACKAGE = Bukkit.getServer().getClass().getPackage().getName();
