@@ -20,6 +20,8 @@
 package org.screamingsandals.bedwars.utils;
 
 import lombok.experimental.UtilityClass;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.screamingsandals.bedwars.VersionInfo;
 import org.screamingsandals.bedwars.commands.BedWarsPermission;
 import org.screamingsandals.bedwars.config.MainConfig;
@@ -29,9 +31,11 @@ import org.screamingsandals.lib.event.EventManager;
 import org.screamingsandals.lib.lang.Message;
 import org.screamingsandals.lib.player.Players;
 import org.screamingsandals.lib.event.player.PlayerJoinEvent;
+import org.screamingsandals.lib.player.Sender;
 import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.ServiceDependencies;
 import org.screamingsandals.lib.utils.annotations.methods.OnPostEnable;
+import org.spongepowered.configurate.BasicConfigurationNode;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.gson.GsonConfigurationLoader;
 
@@ -63,26 +67,22 @@ public class UpdateChecker {
                             var result = loader.load();
 
                             if ("ok".equalsIgnoreCase(result.node("status").getString())) {
-                                if (result.node("zero_update").getBoolean()) {
+                                var updateAvailable = result.node("zero_update").getBoolean();
+                                var hasAdvisory = result.node("advisory").getBoolean();
+                                var isBranchSupported = result.node("branch_support").getBoolean();
+                                var warningMessage = result.node("warning_message").getString();
+                                if (updateAvailable || hasAdvisory || !isBranchSupported || (warningMessage != null && !warningMessage.isEmpty())) {
                                     if (mainConfig.node("update-checker", "console").getBoolean()) {
-                                        Message
-                                                .of(LangKeys.UPDATE_NEW_RELEASE)
-                                                .defaultPrefix()
-                                                .placeholder("version", result.node("version").getString())
-                                                .placeholder("url", result.node("zero_download_url").getString())
-                                                .send(Server.getConsoleSender());
+                                        var console = Server.getConsoleSender();
+
+                                        sendUpdateInformation(result, updateAvailable, hasAdvisory, isBranchSupported, warningMessage, console);
                                     }
                                     if (mainConfig.node("update-checker", "admins").getBoolean()) {
                                         EventManager.getDefaultEventManager().register(PlayerJoinEvent.class, event -> {
                                             var player = event.player();
                                             if (player.hasPermission(BedWarsPermission.ADMIN_PERMISSION.asPermission())) {
-                                                if (mainConfig.node("update-checker", "admins").getBoolean() && result.node("zero_update").getBoolean()) {
-                                                    Message
-                                                            .of(LangKeys.UPDATE_NEW_RELEASE)
-                                                            .defaultPrefix()
-                                                            .placeholder("version", result.node("version").getString())
-                                                            .placeholder("url", result.node("zero_download_url").getString())
-                                                            .send(player);
+                                                if (mainConfig.node("update-checker", "admins").getBoolean()) {
+                                                    sendUpdateInformation(result, updateAvailable, hasAdvisory, isBranchSupported, warningMessage, player);
                                                 }
                                             }
                                         });
@@ -93,6 +93,32 @@ public class UpdateChecker {
                             e.printStackTrace();
                         }
                     });
+        }
+    }
+
+    private static void sendUpdateInformation(@NotNull BasicConfigurationNode result, boolean updateAvailable, boolean hasAdvisory, boolean isBranchSupported, @Nullable String warningMessage, Sender sender) {
+        if (!isBranchSupported) {
+            Message
+                .of(LangKeys.UPDATE_BRANCH_UNSUPPORTED)
+                .defaultPrefix()
+                .placeholder("branch", VersionInfo.VERSION.replaceFirst("^(\\d+\\.\\d+)\\..*$", "$1.x"))
+                .send(sender);
+        }
+
+        if (updateAvailable) {
+            Message
+                    .of(LangKeys.UPDATE_NEW_RELEASE)
+                    .defaultPrefix()
+                    .placeholder("version", result.node("version").getString())
+                    .placeholder("url", result.node("zero_download_url").getString())
+                    .send(sender);
+            if (hasAdvisory) {
+                Message.of(LangKeys.UPDATE_ADVISORY).defaultPrefix().send(sender);
+            }
+        }
+
+        if (warningMessage != null && !warningMessage.isEmpty()) {
+            Message.of(LangKeys.UPDATE_NOTE).joinPlainText(warningMessage).send(sender);
         }
     }
 }
