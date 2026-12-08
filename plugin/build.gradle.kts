@@ -65,6 +65,7 @@ runTestServer {
     pluginJar(tasks.shadowJar.flatMap { it.archiveFile })
 
     val versionList = listOf(
+        "26.4",
         "26.3",
         "26.2",
         "26.1.2",
