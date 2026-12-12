@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-@Builder(builderClassName = "Builder")
+@Builder
 @Getter
 public class JoinGamePacket implements Packet {
     private final @NotNull UUID playerUuid;

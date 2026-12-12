@@ -38,7 +38,7 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
-@Builder(builderClassName = "Builder")
+@Builder
 @Getter
 public class GameStatePacket implements Packet {
     private final @NotNull String server;
