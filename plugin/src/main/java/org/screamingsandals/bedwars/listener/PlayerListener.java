@@ -1233,6 +1233,11 @@ public class PlayerListener implements Listener {
                 ) {
                     block = event.getBlockClicked();
 
+                    if (!GameCreator.isInArea(block.getLocation(), game.getPos1(), game.getPos2())) {
+                        event.setCancelled(true);
+                        return;
+                    }
+
                     if (game.getRegion().isBlockAddedDuringGame(block.getLocation())) {
                         return;
                     }
@@ -1249,6 +1254,11 @@ public class PlayerListener implements Listener {
                         event.setCancelled(true);
                     }
                 } else {
+                    if (!GameCreator.isInArea(block.getLocation(), game.getPos1(), game.getPos2())) {
+                        event.setCancelled(true);
+                        return;
+                    }
+
                     if (game.getRegion().isBlockAddedDuringGame(block.getLocation())) {
                         return;
                     }

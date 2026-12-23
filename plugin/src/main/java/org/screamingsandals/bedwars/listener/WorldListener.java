@@ -240,8 +240,16 @@ public class WorldListener implements Listener {
 
         for (String gameName : Main.getGameNames()) {
             Game game = Main.getGame(gameName);
-            if (GameCreator.isInArea(event.getBlock().getLocation(), game.getPos1(), game.getPos2())) {
+            boolean fromArena = GameCreator.isInArea(event.getBlock().getLocation(), game.getPos1(), game.getPos2());
+            boolean toArena = GameCreator.isInArea(event.getToBlock().getLocation(), game.getPos1(), game.getPos2());
+            if (fromArena || toArena) {
                 if (game.getStatus() == GameStatus.RUNNING || game.getStatus() == GameStatus.GAME_END_CELEBRATING) {
+                    if (fromArena != toArena) {
+                        // liquid must not cross the arena border as blocks outside the arena are not tracked
+                        event.setCancelled(true);
+                        return;
+                    }
+
                     Block block = event.getToBlock();
                     if (block.getType() == Material.AIR
                             || game.getRegion().isBlockAddedDuringGame(block.getLocation())) {

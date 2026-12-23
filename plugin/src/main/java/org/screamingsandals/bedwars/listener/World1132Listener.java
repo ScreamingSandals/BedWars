@@ -46,8 +46,8 @@ public class World1132Listener implements Listener {
                 } else if (game.getStatus() != GameStatus.DISABLED) {
                     event.setCancelled(true);
                 }
+                break;
             }
-            break;
         }
     }
 }
