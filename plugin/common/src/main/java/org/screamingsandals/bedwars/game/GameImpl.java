@@ -732,9 +732,10 @@ public class GameImpl implements LocalGame {
         if (PlayerStatisticManager.isEnabled()) {
             var playerStatisticManager = PlayerStatisticManager.getInstance();
             var statistic = playerStatisticManager.getStatistic(gamePlayer);
-            playerStatisticManager.storeStatistic(statistic);
-
+            // JDBC/YAML IO must not run on the main thread — a slow database
+            // (or a full YAML file rewrite) would freeze every leave behind
             playerStatisticManager.unloadStatistic(gamePlayer);
+            Tasker.runAsync(() -> playerStatisticManager.storeStatistic(statistic));
         }
 
         if (players.isEmpty()) {

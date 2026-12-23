@@ -356,7 +356,10 @@ public class PlayerStatisticManager implements PlayerStatisticsManager {
     public void updateScore(PlayerStatisticImpl playerStatistic) {
         allScores.put(playerStatistic.getUuid(), new AbstractMap.SimpleEntry<>(playerStatistic.getName(), playerStatistic.getScore()));
         if (LeaderboardHolograms.isEnabled()) {
-            LeaderboardHolograms.getInstance().updateEntries();
+            // debounced: addScore fires on EVERY kill/death/win — the immediate
+            // full rebuild (sort all scores + rewrite all holograms + re-add all
+            // viewers) ran several times per tick in a normal game
+            LeaderboardHolograms.getInstance().updateEntriesDebounced();
         }
     }
     

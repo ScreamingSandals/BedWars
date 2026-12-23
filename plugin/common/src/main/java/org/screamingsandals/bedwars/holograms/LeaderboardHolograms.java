@@ -39,8 +39,11 @@ import org.screamingsandals.lib.player.Player;
 import org.screamingsandals.lib.event.player.PlayerJoinEvent;
 import org.screamingsandals.lib.plugin.ServiceManager;
 import org.screamingsandals.lib.spectator.Component;
+import org.screamingsandals.lib.tasker.DefaultThreads;
+import org.jetbrains.annotations.Nullable;
 import org.screamingsandals.lib.tasker.Tasker;
 import org.screamingsandals.lib.tasker.TaskerTime;
+import org.screamingsandals.lib.tasker.task.Task;
 import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.ServiceDependencies;
 import org.screamingsandals.lib.utils.annotations.methods.OnPostEnable;
@@ -70,6 +73,9 @@ public class LeaderboardHolograms {
     private ArrayList<SerializableLocation> hologramLocations;
     private Map<Location, Hologram> holograms;
     private List<LeaderboardEntryImpl> entries;
+    private final @Nullable Object updateLock = new Object();
+    private volatile boolean updateScheduled = false;
+    private volatile @Nullable Task pendingUpdate;
 
     @ShouldRunControllable
     public static boolean isEnabled() {
@@ -101,6 +107,38 @@ public class LeaderboardHolograms {
 
         this.entries = PlayerStatisticManager.getInstance().getLeaderboard(mainConfig.node("holograms", "leaderboard", "size").getInt(10));
         updateHolograms();
+    }
+
+    /**
+     * Debounced leaderboard refresh. {@code PlayerStatisticImpl.addScore} calls
+     * {@code PlayerStatisticManager.updateScore} on EVERY kill / death / win,
+     * which used to re-sort all scores, rebuild every hologram line and re-add
+     * every connected player as viewer synchronously; with a few kills per
+     * second that meant several full rebuilds per tick. Coalesce bursts into
+     * one delayed rebuild instead.
+     */
+    public void updateEntriesDebounced() {
+        if (this.hologramLocations == null || this.hologramLocations.isEmpty()) {
+            return;
+        }
+
+        synchronized (updateLock) {
+            if (updateScheduled) {
+                return;
+            }
+            updateScheduled = true;
+            pendingUpdate = Tasker.runDelayed(DefaultThreads.GLOBAL_THREAD, () -> {
+                synchronized (updateLock) {
+                    updateScheduled = false;
+                    pendingUpdate = null;
+                }
+                try {
+                    updateEntries();
+                } catch (Throwable t) {
+                    // never let a broken refresh kill the scheduler task chain
+                }
+            }, 5, TaskerTime.TICKS);
+        }
     }
 
     @OnPostEnable
