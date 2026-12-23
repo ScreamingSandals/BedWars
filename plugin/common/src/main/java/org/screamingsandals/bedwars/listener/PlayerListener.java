@@ -83,6 +83,15 @@ import java.util.stream.Collectors;
 
 @Service
 public class PlayerListener {
+    // Snapshot of config flags read on every block/chat event; the raw
+    // MainConfig.node(...) chain walks the Configurate tree on each call.
+    // Refreshed on plugin reload via refreshConfigCaches().
+    private static volatile boolean EVENT_HACKS_PLACE;
+    private static volatile boolean EVENT_HACKS_DESTROY;
+    private static volatile boolean PREVENT_ARENA_GRIEFING;
+    private static volatile boolean CHAT_OVERRIDE;
+    private static volatile @org.jetbrains.annotations.Nullable String chatFormat;
+
     private final List<Player> explosionAffectedPlayers = new ArrayList<>();
     private final Map<UUID, JoinGamePacket> joinGamePackets = Collections.synchronizedMap(new HashMap<>());
 
@@ -560,7 +569,7 @@ public class PlayerListener {
     @OnEvent(order = EventExecutionOrder.LAST)
     public void onBlockPlace(PlayerBlockPlaceEvent event) {
         if (event.cancelled()) {
-            if (MainConfig.getInstance().node("event-hacks", "place").getBoolean() && PlayerManagerImpl.getInstance().isPlayerInGame(event.player())) {
+            if (EVENT_HACKS_PLACE && PlayerManagerImpl.getInstance().isPlayerInGame(event.player())) {
                 event.cancelled(false);
             } else {
                 return;
@@ -582,7 +591,7 @@ public class PlayerListener {
             } else {
                 Debug.info(event.player().getName() + " attempted to place a block, allowed");
             }
-        } else if (MainConfig.getInstance().node("preventArenaFromGriefing").getBoolean()) {
+        } else if (PREVENT_ARENA_GRIEFING) {
             for (var game : GameManagerImpl.getInstance().getLocalGames()) {
                 if (game.getStatus() != GameStatus.DISABLED && ArenaUtils.isInArea(event.block().location(), game.getPos1(), game.getPos2())) {
                     event.cancelled(true);
@@ -596,7 +605,7 @@ public class PlayerListener {
     @OnEvent(order = EventExecutionOrder.LAST)
     public void onBlockBreak(PlayerBlockBreakEvent event) {
         if (event.cancelled()) {
-            if (MainConfig.getInstance().node("event-hacks", "destroy").getBoolean() && PlayerManagerImpl.getInstance().isPlayerInGame(event.player())) {
+            if (EVENT_HACKS_DESTROY && PlayerManagerImpl.getInstance().isPlayerInGame(event.player())) {
                 event.cancelled(false);
             } else {
                 return;
@@ -627,7 +636,7 @@ public class PlayerListener {
                     event.dropItems(false);
                 }
             }
-        } else if (MainConfig.getInstance().node("preventArenaFromGriefing").getBoolean()) {
+        } else if (PREVENT_ARENA_GRIEFING) {
             for (var game : GameManagerImpl.getInstance().getLocalGames()) {
                 if (game.getStatus() != GameStatus.DISABLED && ArenaUtils.isInArea(event.block().location(), game.getPos1(), game.getPos2())) {
                     event.cancelled(true);
@@ -1272,9 +1281,23 @@ public class PlayerListener {
         }
     }
 
+    public static void refreshConfigCaches() {
+        var config = MainConfig.getInstance();
+        EVENT_HACKS_PLACE = config.node("event-hacks", "place").getBoolean();
+        EVENT_HACKS_DESTROY = config.node("event-hacks", "destroy").getBoolean();
+        PREVENT_ARENA_GRIEFING = config.node("preventArenaFromGriefing").getBoolean();
+        CHAT_OVERRIDE = config.node("chat", "override").getBoolean();
+        chatFormat = config.node("chat", "format").getString("<%teamcolor%%name%§r> ");
+    }
+
+    private static String chatFormat() {
+        var format = chatFormat;
+        return format != null ? format : "<%teamcolor%%name%§r> ";
+    }
+
     @OnEvent(order = EventExecutionOrder.LAST)
     public void onChat(PlayerChatEvent event) {
-        if (event.cancelled() || !MainConfig.getInstance().node("chat", "override").getBoolean()) {
+        if (event.cancelled() || !CHAT_OVERRIDE) {
             return;
         }
 
@@ -1290,7 +1313,7 @@ public class PlayerListener {
             var displayName = player.getDisplayName();
             var playerListName = player.getPlayerListName();
 
-            String format = MainConfig.getInstance().node("chat", "format").getString("<%teamcolor%%name%§r> ");
+            String format = chatFormat();
             if (team != null) {
                 format = format.replace("%teamcolor%", MiscUtils.toLegacyColorCode(team.getColor().getTextColor()));
                 format = format.replace("%team%", team.getName());
@@ -1500,7 +1523,7 @@ public class PlayerListener {
                 event.cancelled(true);
                 Debug.info(player.getName() + " placed liquid, cancelling");
             }
-        } else if (MainConfig.getInstance().node("preventArenaFromGriefing").getBoolean()) {
+        } else if (PREVENT_ARENA_GRIEFING) {
             for (var game : GameManagerImpl.getInstance().getLocalGames()) {
                 if (game.getStatus() != GameStatus.DISABLED && ArenaUtils.isInArea(event.blockClicked().location(), game.getPos1(), game.getPos2())) {
                     event.cancelled(true);

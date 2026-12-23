@@ -74,6 +74,7 @@ import org.screamingsandals.lib.utils.annotations.Plugin;
 import org.screamingsandals.lib.utils.annotations.PluginDependencies;
 import org.screamingsandals.lib.utils.annotations.methods.OnDisable;
 import org.screamingsandals.lib.utils.annotations.methods.OnEnable;
+import org.screamingsandals.lib.utils.annotations.methods.OnPostEnable;
 import org.screamingsandals.lib.utils.annotations.methods.OnPluginLoad;
 import org.screamingsandals.lib.utils.annotations.parameters.ConfigFile;
 import org.screamingsandals.lib.utils.logger.Logger;
@@ -296,6 +297,13 @@ public class BedWarsPlugin implements BedwarsAPI {
 
         instance = this;
         BedwarsAPI.Internal.setBedWarsAPI(this);
+    }
+
+    @OnPostEnable
+    public void afterEnable() {
+        // config-driven listener caches (PlayerListener config flags) must be
+        // populated after MainConfig is loaded and re-populated on reload
+        PlayerListener.refreshConfigCaches();
     }
 
     @OnEnable

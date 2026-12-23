@@ -43,6 +43,7 @@ import org.screamingsandals.bedwars.bukkit.hooks.PerWorldInventoryCompatibilityF
 import org.screamingsandals.bedwars.bukkit.listener.LegacyWaterListener;
 import org.screamingsandals.bedwars.game.GameImpl;
 import org.screamingsandals.bedwars.game.GameManagerImpl;
+import org.screamingsandals.bedwars.listener.PlayerListener;
 import org.screamingsandals.bedwars.lang.LangKeys;
 import org.screamingsandals.lib.Server;
 import org.screamingsandals.lib.block.BlockPlacement;
@@ -84,6 +85,7 @@ public class BukkitPlatformService extends PlatformService {
         sender.sendMessage(Message.of(LangKeys.SAFE_RELOAD).defaultPrefix());
 
         GameManagerImpl.getInstance().getLocalGames().forEach(GameImpl::stop);
+        PlayerListener.refreshConfigCaches();
 
         var logger = BedWarsPlugin.getInstance().getLogger();
         var plugin = BedWarsPlugin.getInstance().getPluginDescription().as(JavaPlugin.class);
