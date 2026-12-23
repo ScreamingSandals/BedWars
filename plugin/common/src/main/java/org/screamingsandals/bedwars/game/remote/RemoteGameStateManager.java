@@ -53,9 +53,10 @@ import org.screamingsandals.lib.utils.logger.Logger;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -63,10 +64,12 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class RemoteGameStateManager {
-    private final @NotNull Map<@NotNull String, List<GameListPacket.@NotNull GameEntry>> knownGames = new HashMap<>();
+    // Mutated from network/messenger threads (onDataReceived) while read by the main thread;
+    // must be concurrent (#637)
+    private final @NotNull Map<@NotNull String, List<GameListPacket.@NotNull GameEntry>> knownGames = new ConcurrentHashMap<>();
     private final @NotNull GameManagerImpl gameManager;
-    private final @NotNull Map<@NotNull UUID, List<@NotNull String>> subscriptions = new HashMap<>();
-    private final @NotNull List<@NotNull Subscription> mySubscriptions = new ArrayList<>();
+    private final @NotNull Map<@NotNull UUID, List<@NotNull String>> subscriptions = new ConcurrentHashMap<>();
+    private final @NotNull List<@NotNull Subscription> mySubscriptions = new CopyOnWriteArrayList<>();
     private final @NotNull Logger logger;
 
     private boolean broadcastStateChangesToEveryone;
