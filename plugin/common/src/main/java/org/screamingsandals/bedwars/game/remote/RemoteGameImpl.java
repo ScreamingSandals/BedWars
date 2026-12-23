@@ -62,7 +62,14 @@ public class RemoteGameImpl implements RemoteGame {
             return GameStatus.REMOTE_UNKNOWN;
         }
 
-        return GameStatus.valueOf(state.getState());
+        try {
+            return GameStatus.valueOf(state.getState());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            // The remote peer may run a different plugin version with states this
+            // build does not know; degrading to REMOTE_UNKNOWN beats crashing
+            // every sign update and game query (#637)
+            return GameStatus.REMOTE_UNKNOWN;
+        }
     }
 
     @Override
