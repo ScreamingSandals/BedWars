@@ -140,7 +140,16 @@ public class ProtocolManagerImpl extends ProtocolManager {
             CustomPayload.unregisterIncomingChannel(registration);
             registration = null;
         }
-        messenger = null;
+        if (messenger != null) {
+            // SocketMessenger holds an open TCP connection and a reader thread
+            // blocked in in.readInt(); dropping the reference alone leaks both
+            try {
+                messenger.stopConnection();
+            } catch (IOException e) {
+                BedWarsPlugin.getInstance().getLogger().error("Could not close the socket messenger", e);
+            }
+            messenger = null;
+        }
     }
 
     @Override

@@ -110,7 +110,8 @@ public final class SocketMessenger implements ServerNameAwareMessenger, IgnoreCa
         return out;
     }
 
-    private void stopConnection() throws IOException {
+    @Override
+    public void stopConnection() throws IOException {
         running = false;
         if (out != null) {
             out.close();
