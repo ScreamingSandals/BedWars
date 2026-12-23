@@ -90,25 +90,28 @@ public class NPCManager {
 
     @OnPreDisable
     public void onPreDisable() {
-        if (!modified) {
-            return;
-        }
+        // destroy the spawned NPCs even if the file was not modified this
+        // session; onPostEnable re-spawns from the file on the next enable,
+        // so skipping destroy here leaves the old instances alive (#633)
+        if (modified) {
+            var node = loader.createNode();
 
-        var node = loader.createNode();
+            npcs.forEach(bedWarsNPC -> {
+                try {
+                    bedWarsNPC.destroy();
+                    node.appendListNode().set(bedWarsNPC);
+                } catch (SerializationException e) {
+                    e.printStackTrace();
+                }
+            });
 
-        npcs.forEach(bedWarsNPC -> {
             try {
-                bedWarsNPC.destroy();
-                node.appendListNode().set(bedWarsNPC);
-            } catch (SerializationException e) {
+                loader.save(node);
+            } catch (ConfigurateException e) {
                 e.printStackTrace();
             }
-        });
-
-        try {
-            loader.save(node);
-        } catch (ConfigurateException e) {
-            e.printStackTrace();
+        } else {
+            npcs.forEach(BedWarsNPC::destroy);
         }
 
         npcs.clear();
