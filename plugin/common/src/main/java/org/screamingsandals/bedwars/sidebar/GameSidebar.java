@@ -218,6 +218,8 @@ public class GameSidebar {
         }
 
         game.getActiveTeams().forEach(team -> {
+            // The async update must not iterate the live team list mutated on the main thread (#636)
+            var teamPlayers = List.copyOf(team.getPlayers());
             if (teamedSidebar.getTeam(team.getName()) == null) {
                 var t = teamedSidebar.team(team.getName())
                         .color(ClientboundSetPlayerTeamPacket.TeamColor.valueOf(Color.nearestNamedTo(team.getColor().getTextColor()).toString().toUpperCase(Locale.ROOT))) // TODO: a better way
@@ -230,12 +232,12 @@ public class GameSidebar {
 
             List.copyOf(sidebarTeam.players())
                     .forEach(teamPlayer -> {
-                        if (team.getPlayers().stream().noneMatch(bedWarsPlayer -> bedWarsPlayer.equals(teamPlayer))) {
+                        if (teamPlayers.stream().noneMatch(bedWarsPlayer -> bedWarsPlayer.equals(teamPlayer))) {
                             sidebarTeam.removePlayer(teamPlayer);
                         }
                     });
 
-            team.getPlayers()
+            teamPlayers
                     .stream()
                     .filter(player -> !sidebarTeam.players().contains(player))
                     .forEach(sidebarTeam::player);
@@ -296,6 +298,8 @@ public class GameSidebar {
 
     private void updateScoreboard() {
         game.getActiveTeams().forEach(team -> {
+            // The async update must not iterate the live team list mutated on the main thread (#636)
+            var teamPlayers = List.copyOf(team.getPlayers());
             scoreboard.entity(team.getName(), formatScoreboardTeam(team).asComponent());
             scoreboard.score(team.getName(), team.countConnectedPlayers());
         });
