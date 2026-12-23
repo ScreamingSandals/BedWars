@@ -175,6 +175,13 @@ public class BedWarsPlugin implements BedwarsAPI {
     private boolean isDisabling = false;
     @Getter
     private final HashMap<String, ItemSpawnerTypeImpl> spawnerTypes = new HashMap<>();
+    // Cached config lists; the raw lookups deserialize the whole node on every call and sit in the hottest block-event paths
+    private static volatile Object @Nullable [] ignoredBlocksCache;
+    private static volatile Object @Nullable [] breakableBlocksCache;
+    private static volatile Boolean breakableBlacklistModeCache;
+    private static volatile String @Nullable [] leaveshortcutsCache;
+    private static volatile String @Nullable [] allowedCommandsCache;
+    private static volatile Boolean commandsBlacklistModeCache;
     @Getter
     private @Nullable String serverName;
     @Getter
@@ -186,42 +193,61 @@ public class BedWarsPlugin implements BedwarsAPI {
 
     public static boolean isFarmBlock(Block mat) {
         if (MainConfig.getInstance().node("ignored-blocks", "enabled").getBoolean()) {
-            try {
-                return mat.isSameType(Objects.requireNonNull(MainConfig.getInstance().node("ignored-blocks", "blocks").getList(String.class)).toArray());
-            } catch (SerializationException | NullPointerException e) {
-                e.printStackTrace();
+            var cache = ignoredBlocksCache;
+            if (cache == null) {
+                try {
+                    cache = Objects.requireNonNull(MainConfig.getInstance().node("ignored-blocks", "blocks").getList(String.class)).toArray();
+                } catch (SerializationException | NullPointerException e) {
+                    e.printStackTrace();
+                    return false;
+                }
+                ignoredBlocksCache = cache;
             }
+            return mat.isSameType(cache);
         }
         return false;
     }
 
     public static boolean isBreakableBlock(Block mat) {
         if (MainConfig.getInstance().node("breakable", "enabled").getBoolean()) {
-            try {
-                var list = MainConfig.getInstance().node("breakable", "blocks").getList(String.class);
-                boolean asblacklist = MainConfig.getInstance().node("breakable", "blacklist-mode").getBoolean();
-                return (list != null && mat.isSameType(list.toArray())) != asblacklist;
-            } catch (SerializationException | NullPointerException e) {
-                e.printStackTrace();
+            var cache = breakableBlocksCache;
+            var blacklist = breakableBlacklistModeCache;
+            if (cache == null || blacklist == null) {
+                try {
+                    var list = MainConfig.getInstance().node("breakable", "blocks").getList(String.class);
+                    cache = list == null ? new Object[0] : list.toArray();
+                    blacklist = MainConfig.getInstance().node("breakable", "blacklist-mode").getBoolean();
+                } catch (SerializationException | NullPointerException e) {
+                    e.printStackTrace();
+                    return false;
+                }
+                breakableBlocksCache = cache;
+                breakableBlacklistModeCache = blacklist;
             }
+            return mat.isSameType(cache) != blacklist;
         }
         return false;
     }
 
     public static boolean isCommandLeaveShortcut(String command) {
         if (MainConfig.getInstance().node("leaveshortcuts", "enabled").getBoolean()) {
-            try {
-                var commands = Objects.requireNonNull(MainConfig.getInstance().node("leaveshortcuts", "list").getList(String.class));
-                for (var comm : commands) {
-                    if (!comm.startsWith("/")) {
-                        comm = "/" + comm;
-                    }
-                    if (comm.equals(command)) {
-                        return true;
-                    }
+            var cache = leaveshortcutsCache;
+            if (cache == null) {
+                try {
+                    cache = Objects.requireNonNull(MainConfig.getInstance().node("leaveshortcuts", "list").getList(String.class)).toArray(new String[0]);
+                } catch (SerializationException e) {
+                    e.printStackTrace();
+                    return false;
                 }
-            } catch (SerializationException e) {
-                e.printStackTrace();
+                leaveshortcutsCache = cache;
+            }
+            for (var comm : cache) {
+                if (!comm.startsWith("/")) {
+                    comm = "/" + comm;
+                }
+                if (comm.equals(command)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -231,20 +257,37 @@ public class BedWarsPlugin implements BedwarsAPI {
         if ("/bw".equals(commandPref) || "/bedwars".equals(commandPref)) {
             return true;
         }
-        try {
-            var commands = Objects.requireNonNull(MainConfig.getInstance().node("commands", "list").getList(String.class));
-            for (var comm : commands) {
-                if (!comm.startsWith("/")) {
-                    comm = "/" + comm;
-                }
-                if (comm.equals(commandPref)) {
-                    return !MainConfig.getInstance().node("commands", "blacklist-mode").getBoolean();
-                }
+        var cache = allowedCommandsCache;
+        var blacklist = commandsBlacklistModeCache;
+        if (cache == null || blacklist == null) {
+            try {
+                cache = Objects.requireNonNull(MainConfig.getInstance().node("commands", "list").getList(String.class)).toArray(new String[0]);
+                blacklist = MainConfig.getInstance().node("commands", "blacklist-mode").getBoolean();
+            } catch (SerializationException e) {
+                e.printStackTrace();
+                return MainConfig.getInstance().node("commands", "blacklist-mode").getBoolean();
             }
-        } catch (SerializationException e) {
-            e.printStackTrace();
+            allowedCommandsCache = cache;
+            commandsBlacklistModeCache = blacklist;
         }
-        return MainConfig.getInstance().node("commands", "blacklist-mode").getBoolean();
+        for (var comm : cache) {
+            if (!comm.startsWith("/")) {
+                comm = "/" + comm;
+            }
+            if (comm.equals(commandPref)) {
+                return !blacklist;
+            }
+        }
+        return blacklist;
+    }
+
+    public static void invalidateConfigCaches() {
+        ignoredBlocksCache = null;
+        breakableBlocksCache = null;
+        breakableBlacklistModeCache = null;
+        leaveshortcutsCache = null;
+        allowedCommandsCache = null;
+        commandsBlacklistModeCache = null;
     }
 
     public static void processFakeDeath(@NotNull BedWarsPlayer bedWarsPlayer) {
