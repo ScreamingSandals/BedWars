@@ -251,7 +251,16 @@ public class WorldListener {
         }
 
         for (var game : GameManagerImpl.getInstance().getLocalGames()) {
-            if (ArenaUtils.isInArea(event.sourceBlock().location(), game.getPos1(), game.getPos2())) {
+            var fromArena = ArenaUtils.isInArea(event.sourceBlock().location(), game.getPos1(), game.getPos2());
+            var toArena = ArenaUtils.isInArea(event.facedBlock().location(), game.getPos1(), game.getPos2());
+            if (fromArena || toArena) {
+                if (fromArena != toArena) {
+                    // liquid must not cross the arena border as blocks outside
+                    // the arena are not tracked by the region rollback (#630)
+                    event.cancelled(true);
+                    return;
+                }
+
                 if (game.getStatus() == GameStatus.RUNNING || game.getStatus() == GameStatus.GAME_END_CELEBRATING) {
                     var block = event.facedBlock();
                     if (block.block().isAir() || game.isBlockAddedDuringGame(block.location())) {
