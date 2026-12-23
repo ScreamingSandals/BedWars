@@ -191,6 +191,7 @@ public class PlayerListener {
                     Debug.info(victim.getName() + " died without bed, he's going to spectate the game");
                     gVictim.setSpectator(true);
                     team.getPlayers().remove(gVictim);
+                    game.removeFromPlayerTeamIndex(gVictim);
                     if (PlayerStatisticManager.isEnabled()) {
                         var statistic = PlayerStatisticManager.getInstance().getStatistic(victim);
                         statistic.addLoses(1);
