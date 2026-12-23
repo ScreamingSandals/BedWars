@@ -65,6 +65,12 @@ public class WarpPowderImpl extends SpecialItemImpl implements WarpPowder {
     }
 
     @Override
+    public void destroy() {
+        // No message and no item handling; the game is being torn down anyway
+        cancelTeleport(false);
+    }
+
+    @Override
     public void runTask() {
         game.registerSpecialItem(this);
 

@@ -47,6 +47,14 @@ public class DelayFactoryImpl implements DelayFactory {
         runDelay();
     }
 
+    public void destroy() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+            delayActive = false;
+        }
+    }
+
     private void runDelay() {
         task = Tasker.runRepeatedly(DefaultThreads.GLOBAL_THREAD, () -> {
             if (remainDelay > 0) {

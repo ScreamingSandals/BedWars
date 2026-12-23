@@ -30,4 +30,11 @@ public abstract class SpecialItemImpl implements SpecialItem {
     protected final GameImpl game;
     protected final BedWarsPlayer player;
     protected final TeamImpl team;
+
+    /**
+     * Cancels any task the special item still has running; called when the game is rebuilt,
+     * otherwise orphaned tasks keep ticking and act on a freshly rebuilt arena (#640).
+     */
+    public void destroy() {
+    }
 }
