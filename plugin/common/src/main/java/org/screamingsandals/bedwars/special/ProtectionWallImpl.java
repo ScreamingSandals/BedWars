@@ -63,6 +63,14 @@ public class ProtectionWallImpl extends SpecialItemImpl implements ProtectionWal
     }
 
     @Override
+    public void destroy() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+    }
+
+    @Override
     public void runTask() {
         this.task = Tasker.runDelayedAndRepeatedly(DefaultThreads.GLOBAL_THREAD, () -> {
             livingTime++;

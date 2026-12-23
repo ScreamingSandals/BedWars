@@ -45,6 +45,7 @@ import org.screamingsandals.bedwars.commands.BedWarsPermission;
 import org.screamingsandals.bedwars.config.GameConfigurationContainerImpl;
 import org.screamingsandals.bedwars.config.MainConfig;
 import org.screamingsandals.bedwars.config.RecordSave;
+import org.screamingsandals.bedwars.special.SpecialItemImpl;
 import org.screamingsandals.bedwars.utils.EconomyUtils;
 import org.screamingsandals.bedwars.entities.EntitiesManagerImpl;
 import org.screamingsandals.bedwars.events.*;
@@ -1242,7 +1243,19 @@ public class GameImpl implements LocalGame {
         Debug.info(name + ": rebuilding starts");
         teams.forEach(TeamImpl::destroy); // Not destroyed teams may not be in teamsInGame
         teamsInGame.clear();
+        // Cancel the tasks behind special items and delays before dropping the references,
+        // otherwise orphaned tasks keep ticking against the rebuilt arena (#640)
+        for (var item : activeSpecialItems) {
+            if (item instanceof SpecialItemImpl specialItemImpl) {
+                specialItemImpl.destroy();
+            }
+        }
         activeSpecialItems.clear();
+        for (var delay : activeDelays) {
+            if (delay instanceof DelayFactoryImpl delayFactoryImpl) {
+                delayFactoryImpl.destroy();
+            }
+        }
         activeDelays.clear();
 
         EventManager.fire(new PreRebuildingEventImpl(this));

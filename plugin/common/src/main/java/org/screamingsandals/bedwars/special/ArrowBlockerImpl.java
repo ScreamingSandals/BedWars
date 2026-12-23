@@ -33,6 +33,7 @@ import org.screamingsandals.lib.item.builder.ItemStackFactory;
 import org.screamingsandals.lib.tasker.DefaultThreads;
 import org.screamingsandals.lib.tasker.Tasker;
 import org.screamingsandals.lib.tasker.TaskerTime;
+import org.screamingsandals.lib.tasker.task.Task;
 
 @Getter
 @EqualsAndHashCode(callSuper = true)
@@ -41,6 +42,7 @@ public class ArrowBlockerImpl extends SpecialItemImpl implements ArrowBlocker {
     private int usedTime;
     private boolean isActivated;
     private final ItemStack item;
+    private Task task;
 
     public ArrowBlockerImpl(GameImpl game, BedWarsPlayer player, TeamImpl team, ItemStack item, int protectionTime) {
         super(game, player, team);
@@ -49,15 +51,23 @@ public class ArrowBlockerImpl extends SpecialItemImpl implements ArrowBlocker {
     }
 
     @Override
+    public void destroy() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+    }
+
+    @Override
     public void runTask() {
-        Tasker.runRepeatedly(DefaultThreads.GLOBAL_THREAD, task -> {
+        task = Tasker.runRepeatedly(DefaultThreads.GLOBAL_THREAD, taskInstance -> {
             usedTime++;
             if (usedTime == protectionTime) {
                 isActivated = false;
                 MiscUtils.sendActionBarMessage(player, Message.of(LangKeys.SPECIALS_ARROW_BLOCKER_ENDED));
 
                 game.unregisterSpecialItem(ArrowBlockerImpl.this);
-                task.cancel();
+                taskInstance.cancel();
             }
         }, 20, TaskerTime.TICKS);
     }
