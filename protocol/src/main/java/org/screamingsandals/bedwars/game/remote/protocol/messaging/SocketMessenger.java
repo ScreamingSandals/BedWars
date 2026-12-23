@@ -59,6 +59,13 @@ public final class SocketMessenger implements ServerNameAwareMessenger, IgnoreCa
         ensureConnection();
     }
 
+    /**
+     * Closes the socket and stops the reader task; must be called on plugin disable.
+     */
+    public synchronized void stop() throws IOException {
+        stopConnection();
+    }
+
     private @NotNull DataOutputStream ensureConnection() throws IOException {
         if (clientSocket != null && clientSocket.isConnected() && !clientSocket.isClosed()) {
             if (out != null) {

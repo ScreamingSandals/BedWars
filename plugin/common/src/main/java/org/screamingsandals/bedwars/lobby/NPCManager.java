@@ -90,25 +90,29 @@ public class NPCManager {
 
     @OnPreDisable
     public void onPreDisable() {
-        if (!modified) {
-            return;
-        }
+        // NPCs must be destroyed on every disable, otherwise they duplicate after reload;
+        // the data file is written only when something actually changed
+        if (modified) {
+            var node = loader.createNode();
 
-        var node = loader.createNode();
+            npcs.forEach(bedWarsNPC -> {
+                try {
+                    bedWarsNPC.destroy();
+                    node.appendListNode().set(bedWarsNPC);
+                } catch (SerializationException e) {
+                    e.printStackTrace();
+                }
+            });
 
-        npcs.forEach(bedWarsNPC -> {
             try {
-                bedWarsNPC.destroy();
-                node.appendListNode().set(bedWarsNPC);
-            } catch (SerializationException e) {
+                loader.save(node);
+            } catch (ConfigurateException e) {
                 e.printStackTrace();
             }
-        });
 
-        try {
-            loader.save(node);
-        } catch (ConfigurateException e) {
-            e.printStackTrace();
+            modified = false;
+        } else {
+            npcs.forEach(bedWarsNPC -> bedWarsNPC.destroy());
         }
 
         npcs.clear();
