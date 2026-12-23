@@ -179,6 +179,8 @@ public class BedWarsPlugin implements BedwarsAPI {
     private @Nullable String serverName;
     @Getter
     private @Nullable List<@NotNull String> bungeeServers;
+    // Must be kept so the handler can be unregistered on plugin disable
+    private @Nullable CustomPayload.Registration bungeeCordRegistration;
 
     public static BedWarsPlugin getInstance() {
         return instance;
@@ -328,7 +330,7 @@ public class BedWarsPlugin implements BedwarsAPI {
 
         if (Server.getProxyType() != ProxyType.NONE) {
             CustomPayload.registerOutgoingChannel("BungeeCord");
-            CustomPayload.registerIncomingChannel("BungeeCord", (player, bytes) -> {
+            bungeeCordRegistration = CustomPayload.registerIncomingChannel("BungeeCord", (player, bytes) -> {
                 var in = new DataInputStream(new ByteArrayInputStream(bytes));
 
                 try {
@@ -410,6 +412,10 @@ public class BedWarsPlugin implements BedwarsAPI {
 
     @OnDisable
     public void disable() {
+        if (bungeeCordRegistration != null) {
+            CustomPayload.unregisterIncomingChannel(bungeeCordRegistration);
+            bungeeCordRegistration = null;
+        }
         isDisabling = true;
     }
 

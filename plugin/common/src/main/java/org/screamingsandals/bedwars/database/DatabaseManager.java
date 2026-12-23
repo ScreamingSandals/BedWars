@@ -26,6 +26,7 @@ import org.screamingsandals.bedwars.config.MainConfig;
 import org.screamingsandals.lib.plugin.ServiceManager;
 import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.methods.OnEnable;
+import org.screamingsandals.lib.utils.annotations.methods.OnPreDisable;
 import org.screamingsandals.lib.utils.annotations.parameters.DataFolder;
 import org.spongepowered.configurate.ConfigurationNode;
 
@@ -49,6 +50,8 @@ public class DatabaseManager {
     private String tablePrefix;
     private String database;
     private HikariDataSource dataSource = null;
+    // The driver classloader must stay alive while the pool is open, closed together with it
+    private URLClassLoader driverClassLoader;
     private String host;
     private String password;
     private int port;
@@ -75,6 +78,10 @@ public class DatabaseManager {
     }
 
     public void initialize() {
+        if (dataSource != null) {
+            // Already initialized; creating a second pool would leak the current one
+            return;
+        }
         var config = new HikariConfig();
         config.setJdbcUrl("jdbc:" + this.type + "://" + this.host + ":" + this.port + "/" + this.database);
         config.setUsername(this.user);
@@ -112,6 +119,7 @@ public class DatabaseManager {
                     contextCl = Thread.currentThread().getContextClassLoader();
                     Thread.currentThread().setContextClassLoader(cl);
                     config.setDriverClassName(driverClassName);
+                    driverClassLoader = cl;
                 }
             } catch (IOException | ClassNotFoundException e) {
                 throw new RuntimeException(e);
@@ -136,6 +144,23 @@ public class DatabaseManager {
                     }
                 }
             }
+        }
+    }
+
+    @OnPreDisable
+    public void onPreDisable() {
+        if (dataSource != null) {
+            dataSource.close();
+            dataSource = null;
+        }
+        // The driver classes must outlive the pool, close the loader only after the pool
+        if (driverClassLoader != null) {
+            try {
+                driverClassLoader.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            driverClassLoader = null;
         }
     }
 
