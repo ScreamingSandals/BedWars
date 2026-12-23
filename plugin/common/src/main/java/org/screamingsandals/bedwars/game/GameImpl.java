@@ -651,6 +651,10 @@ public class GameImpl implements LocalGame {
             healthIndicator.removeViewer(gamePlayer);
         }
 
+        // a player can leave while still under respawn protection; the async
+        // countdown task would otherwise keep ticking against an offline player
+        removeProtectedPlayer(gamePlayer);
+
         if (!gamePlayer.isSpectator()) {
             if (!preServerRestart) {
                 Message.of(LangKeys.IN_GAME_LEAVE)
@@ -790,6 +794,15 @@ public class GameImpl implements LocalGame {
         for (BedWarsPlayer p : clonedPlayers) {
             p.changeGame(null);
         }
+        // cancel any respawn protection tasks still counting down; changeGame
+        // alone never touches respawnProtectionMap (#respawn-protection-leak)
+        for (var entry : new ArrayList<>(respawnProtectionMap.values())) {
+            try {
+                entry.getTask().cancel();
+            } catch (Exception ignored) {
+            }
+        }
+        respawnProtectionMap.clear();
         if (status != GameStatus.REBUILDING) {
             status = GameStatus.DISABLED;
             SignUtils.updateSigns(this);
