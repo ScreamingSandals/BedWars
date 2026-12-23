@@ -27,6 +27,13 @@ import java.io.IOException;
 public interface Messenger {
     void sendPacket(@NotNull String server, byte @NotNull [] payload) throws IOException;
 
+    /**
+     * Ends the lifecycle of this messenger. Implementations that hold sockets or
+     * threads must release them here; default implementation does nothing.
+     */
+    default void stopConnection() throws IOException {
+    }
+
     void broadcastPacket(byte @NotNull [] payload) throws IOException;
 
     default byte @Nullable [] incomingPacketTransformer(byte @NotNull [] payload) throws IOException {
