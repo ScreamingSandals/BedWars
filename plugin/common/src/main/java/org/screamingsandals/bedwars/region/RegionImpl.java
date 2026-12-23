@@ -34,14 +34,17 @@ import org.screamingsandals.lib.world.Location;
 import org.screamingsandals.lib.world.chunk.Chunk;
 import org.screamingsandals.lib.block.snapshot.BlockSnapshot;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class RegionImpl implements Region {
-    private final List<Location> builtBlocks = new ArrayList<>();
-    private List<Location> originalBlocksWaterlogged = new ArrayList<>();
+    // LinkedHashSet keeps the regen() iteration order while making contains() O(1);
+    // these are checked on every block place/break/flow event
+    private final Set<Location> builtBlocks = new LinkedHashSet<>();
+    private Set<Location> originalBlocksWaterlogged = new LinkedHashSet<>();
     private final Map<Location, BlockSnapshot> brokenOriginalBlocks = new HashMap<>();
 
     public boolean isLocationModifiedDuringGame(Location loc) {
@@ -54,9 +57,7 @@ public class RegionImpl implements Region {
 
     public void setOriginalBlockWaterlogged(Location loc, boolean value) {
         if (value) {
-            if (!originalBlocksWaterlogged.contains(loc)) {
-                originalBlocksWaterlogged.add(loc);
-            }
+            originalBlocksWaterlogged.add(loc);
         } else {
             originalBlocksWaterlogged.remove(loc);
         }
@@ -78,9 +79,7 @@ public class RegionImpl implements Region {
     }
 
     public void addBuiltDuringGame(Location loc) {
-        if (!builtBlocks.contains(loc)) {
-            builtBlocks.add(loc);
-        }
+        builtBlocks.add(loc);
     }
 
     public void removeBlockBuiltDuringGame(Location loc) {

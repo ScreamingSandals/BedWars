@@ -262,6 +262,8 @@ public class WorldListener {
                 } else if (game.getStatus() != GameStatus.DISABLED) {
                     event.cancelled(true);
                 }
+                // A liquid flow is handled by the arena it originates from; stop scanning the rest
+                return;
             }
         }
 
