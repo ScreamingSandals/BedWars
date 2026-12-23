@@ -30,7 +30,9 @@ import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.ServiceDependencies;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,6 +43,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PlayerManagerImpl implements PlayerManager {
     private final List<BedWarsPlayer> players = new ArrayList<>();
+    // O(1) index over the players list; getPlayer is called on nearly every event
+    // handler (43+ call sites, including block/chat/interact) and was a linear
+    // stream scan each time
+    private final Map<UUID, BedWarsPlayer> playersByUuid = new HashMap<>();
 
     {
         Players
@@ -58,6 +64,7 @@ public class PlayerManagerImpl implements PlayerManager {
                 .orElseGet(() -> {
                     var p = new BedWarsPlayer(playerWrapper);
                     players.add(p);
+                    playersByUuid.put(p.getUuid(), p);
                     return p;
                 });
     }
@@ -67,9 +74,7 @@ public class PlayerManagerImpl implements PlayerManager {
     }
 
     public Optional<BedWarsPlayer> getPlayer(Player playerWrapper) {
-        return players.stream()
-                .filter(bedWarsPlayer -> bedWarsPlayer.getUuid().equals(playerWrapper.getUuid()))
-                .findFirst();
+        return Optional.ofNullable(playersByUuid.get(playerWrapper.getUuid()));
     }
 
     public boolean isPlayerInGame(Player playerWrapper) {
@@ -83,6 +88,7 @@ public class PlayerManagerImpl implements PlayerManager {
     public void dropPlayer(BedWarsPlayer player) {
         player.changeGame(null);
         players.remove(player);
+        playersByUuid.remove(player.getUuid());
     }
 
     public boolean isPlayerRegistered(Player playerWrapper) {
