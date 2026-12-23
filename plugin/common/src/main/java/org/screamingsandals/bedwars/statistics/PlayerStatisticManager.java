@@ -33,6 +33,7 @@ import org.screamingsandals.lib.player.OfflinePlayer;
 import org.screamingsandals.lib.player.Players;
 import org.screamingsandals.lib.event.player.PlayerLeaveEvent;
 import org.screamingsandals.lib.plugin.ServiceManager;
+import org.screamingsandals.lib.tasker.Tasker;
 import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.methods.OnEnable;
 import org.screamingsandals.lib.utils.annotations.methods.ShouldRunControllable;
@@ -330,11 +331,15 @@ public class PlayerStatisticManager implements PlayerStatisticsManager {
             return;
         }
 
-        if (statisticType == StatisticType.DATABASE) {
-            this.storeDatabaseStatistic(statistic);
-        } else {
-            this.storeYamlStatistic(statistic);
-        }
+        // Never touch YAML or JDBC on the main thread: this is called from internalLeavePlayer
+        // (join/leave event handler) and a single slow disk write blocks the whole server tick
+        Tasker.runAsync(() -> {
+            if (statisticType == StatisticType.DATABASE) {
+                this.storeDatabaseStatistic(statistic);
+            } else {
+                this.storeYamlStatistic(statistic);
+            }
+        });
     }
 
     private synchronized void storeYamlStatistic(PlayerStatisticImpl statistic) {
@@ -348,9 +353,9 @@ public class PlayerStatisticManager implements PlayerStatisticsManager {
     }
 
     public void unloadStatistic(OfflinePlayer player) {
-        if (statisticType == StatisticType.DATABASE) {
-            this.playerStatistic.remove(player.getUuid());
-        }
+        // Evict the cached statistic in both modes; the YAML cache previously kept
+        // every player forever, growing without bound for the whole server uptime
+        this.playerStatistic.remove(player.getUuid());
     }
 
     public void updateScore(PlayerStatisticImpl playerStatistic) {
