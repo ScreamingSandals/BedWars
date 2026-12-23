@@ -32,20 +32,23 @@ import org.screamingsandals.lib.entity.Entities;
 import org.screamingsandals.lib.entity.Entity;
 import org.screamingsandals.lib.entity.projectile.ProjectileEntity;
 import org.screamingsandals.lib.event.OnEvent;
+import org.screamingsandals.lib.event.entity.EntityDeathEvent;
 import org.screamingsandals.lib.event.entity.ProjectileHitEvent;
 import org.screamingsandals.lib.event.player.PlayerInteractEvent;
 import org.screamingsandals.lib.lang.Message;
 import org.screamingsandals.lib.item.builder.ItemStackFactory;
 import org.screamingsandals.lib.utils.annotations.Service;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class BridgeEggListener {
     private static final String BRIDGE_EGG_PREFIX = "Module:BridgeEgg:";
-    private final Map<Entity, BridgeEggImpl> bridges = new HashMap<>();
+    // Keyed by Entity; entries must be dropped when the egg entity is gone or the
+    // game ends, otherwise the entity is pinned forever (#634)
+    private final Map<Entity, BridgeEggImpl> bridges = new ConcurrentHashMap<>();
 
     @OnEvent
     public void onEggRegistration(ApplyPropertyToBoughtItemEventImpl event) {
@@ -121,6 +124,25 @@ public class BridgeEggListener {
             egg.remove();
             this.bridges.get(egg).getTask().cancel();
             this.bridges.remove(egg);
+        }
+    }
+
+    private void removeBridge(Entity egg) {
+        var bridgeEgg = this.bridges.remove(egg);
+        if (bridgeEgg != null) {
+            try {
+                bridgeEgg.getTask().cancel();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    @OnEvent
+    public void onEntityDeath(EntityDeathEvent event) {
+        // The egg died (hit ground / was removed / plugin-caught death) without a ProjectileHitEvent:
+        // drop the entry so the entity and its task are not pinned forever (#634)
+        if (this.bridges.containsKey(event.entity())) {
+            removeBridge(event.entity());
         }
     }
 
