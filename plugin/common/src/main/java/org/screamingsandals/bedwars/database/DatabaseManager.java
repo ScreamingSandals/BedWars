@@ -26,6 +26,8 @@ import org.screamingsandals.bedwars.config.MainConfig;
 import org.screamingsandals.lib.plugin.ServiceManager;
 import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.methods.OnEnable;
+import org.screamingsandals.lib.utils.annotations.methods.OnPreDisable;
+import org.screamingsandals.lib.utils.logger.Logger;
 import org.screamingsandals.lib.utils.annotations.parameters.DataFolder;
 import org.spongepowered.configurate.ConfigurationNode;
 
@@ -35,6 +37,7 @@ import java.io.InputStreamReader;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
+import org.jetbrains.annotations.NotNull;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -43,6 +46,7 @@ import java.sql.SQLException;
 @RequiredArgsConstructor
 public class DatabaseManager {
     private final MainConfig mainConfig;
+    private final @NotNull Logger logger;
     @DataFolder
     private final Path dataFolder;
 
@@ -137,6 +141,16 @@ public class DatabaseManager {
                 }
             }
         }
+    }
+
+    @OnPreDisable
+    public void onPreDisable() {
+        // HikariDataSource holds the whole connection pool; without an explicit
+        // close every plugin reload leaks the pool and its sockets (#631)
+        if (dataSource != null && !dataSource.isClosed()) {
+            dataSource.close();
+        }
+        dataSource = null;
     }
 
     public Connection getConnection() {
