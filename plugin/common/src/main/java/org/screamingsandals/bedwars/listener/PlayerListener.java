@@ -358,6 +358,10 @@ public class PlayerListener {
             PlayerManagerImpl.getInstance().dropPlayer(gPlayer);
         }
 
+        // Both collections are keyed by the player; without removal they grow forever
+        explosionAffectedPlayers.remove(event.player());
+        joinGamePackets.remove(event.player().getUuid());
+
         if (MainConfig.getInstance().node("disable-server-message", "player-join").getBoolean()) {
             event.leaveMessage(null);
         }
@@ -402,6 +406,8 @@ public class PlayerListener {
                         Debug.info("Selecting game for " + event.player().getName() + " from " + (jgp.getSendingHub() != null ? jgp.getSendingHub() : "unknown server"));
                         var game = GameManagerImpl.getInstance().getLocalGame(jgp.getGameIdentifier());
                         if (game.isEmpty()) {
+                            // Stale packet for an unknown game must not survive and trigger a wrong auto-join later
+                            joinGamePackets.remove(player.getUniqueId());
                             if (!player.hasPermission(BedWarsPermission.ADMIN_PERMISSION.asPermission())) {
                                 Debug.info(event.player().getName() + " is not connecting to any game! Kicking...");
                                 BungeeUtils.sendPlayerBungeeMessage(player, Message.of(LangKeys.IN_GAME_ERRORS_GAME_NOT_FOUND).defaultPrefix().asComponent(player).toLegacy());
@@ -426,6 +432,8 @@ public class PlayerListener {
                     }
 
                     if (countdown[0] <= 0) {
+                        // The countdown expired without a packet for this player; drop any late-arriving stale one
+                        joinGamePackets.remove(player.getUniqueId());
                         if (!player.hasPermission(BedWarsPermission.ADMIN_PERMISSION.asPermission())) {
                             Debug.info("Kicking " + event.player().getName() + " for not receiving the JoinGamePacket from the hub server");
                             BungeeUtils.sendPlayerBungeeMessage(player, Message.of(LangKeys.ADMIN_REMOTE_HUB_DID_NOT_SEND_PACKET).defaultPrefix().asComponent(player).toLegacy());
