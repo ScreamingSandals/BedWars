@@ -53,6 +53,8 @@ import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Service
 @ServiceDependencies(dependsOn = {
@@ -93,7 +95,7 @@ public class StatisticsHolograms {
             this.unloadHolograms();
         }
 
-        this.holograms = new HashMap<>();
+        this.holograms = new ConcurrentHashMap<>();
         this.hologramLocations = new ArrayList<>();
 
         try {
@@ -180,11 +182,7 @@ public class StatisticsHolograms {
     }
 
     public void updatePlayerHologram(Player player, Location holoLocation) {
-        if (!this.holograms.containsKey(player.getUuid())) {
-            this.holograms.put(player.getUuid(), new ArrayList<>());
-        }
-
-        var holograms = this.holograms.get(player.getUuid());
+        var holograms = this.holograms.computeIfAbsent(player.getUuid(), uuid -> new CopyOnWriteArrayList<>());
         var holo = this.getHologramByLocation(holograms, holoLocation);
         if (holo.isEmpty() && player.getLocation().getWorld().getUuid().equals(holoLocation.getWorld().getUuid())) {
             holograms.add(this.createPlayerStatisticHologram(player, holoLocation));
@@ -259,10 +257,13 @@ public class StatisticsHolograms {
                         while (iterator.hasNext()) {
                             var hologram = iterator.next();
 
-                            if (location.getWorld().getUuid().equals(location.getWorld().getUuid())
-                                    && location.getX() == location.getX()
-                                    && location.getY() == location.getY()
-                                    && location.getZ() == location.getZ()) {
+                            var holoLoc = hologram.location();
+
+                            if (holoLoc != null
+                                    && holoLoc.getWorld().getUuid().equals(location.getWorld().getUuid())
+                                    && holoLoc.getX() == location.getX()
+                                    && holoLoc.getY() == location.getY()
+                                    && holoLoc.getZ() == location.getZ()) {
                                 hologram.hide();
                                 HologramManager.removeHologram(hologram);
                                 iterator.remove();
