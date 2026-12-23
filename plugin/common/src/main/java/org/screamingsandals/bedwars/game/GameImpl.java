@@ -786,15 +786,21 @@ public class GameImpl implements LocalGame {
         if (status == GameStatus.DISABLED) {
             return; // Game is already stopped
         }
-        var clonedPlayers = new ArrayList<>(players);
-        for (BedWarsPlayer p : clonedPlayers) {
-            p.changeGame(null);
-        }
+        // stop() leaves the arena DISABLED, not REBUILDING; without destroying the board here
+        // its async update task would keep ticking forever (rebuild() does this via destroy())
         if (status != GameStatus.REBUILDING) {
+            if (experimentalBoard != null) {
+                experimentalBoard.destroy();
+                experimentalBoard = null;
+            }
             status = GameStatus.DISABLED;
             SignUtils.updateSigns(this);
         } else {
             afterRebuild = GameStatus.DISABLED;
+        }
+        var clonedPlayers = new ArrayList<>(players);
+        for (BedWarsPlayer p : clonedPlayers) {
+            p.changeGame(null);
         }
         EventManager.fire(new GameDisabledEventImpl(this));
     }
@@ -1289,6 +1295,15 @@ public class GameImpl implements LocalGame {
             inv.clear();
         }
         fakeEnderChests.clear();
+
+        // Cancel any remaining respawn protection tasks; the players are gone after rebuild
+        for (var protection : respawnProtectionMap.values()) {
+            try {
+                protection.getTask().cancel();
+            } catch (Exception ignored) {
+            }
+        }
+        respawnProtectionMap.clear();
 
         // Remove remaining entities registered by other plugins
         for (var entity : EntitiesManagerImpl.getInstance().getEntities(this)) {
