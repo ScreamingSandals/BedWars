@@ -1439,6 +1439,11 @@ public class PlayerListener {
                     ) {
                         block = event.blockClicked();
 
+                        if (!ArenaUtils.isInArea(block.location(), game.getPos1(), game.getPos2())) {
+                            event.cancelled(true);
+                            return;
+                        }
+
                         if (game.getRegion().isLocationModifiedDuringGame(block.location())) {
                             return;
                         }
@@ -1457,6 +1462,11 @@ public class PlayerListener {
                             Debug.info(player.getName() + " placed liquid, cancelling");
                         }
                     } else {
+                        if (!ArenaUtils.isInArea(block.location(), game.getPos1(), game.getPos2())) {
+                            event.cancelled(true);
+                            return;
+                        }
+
                         if (game.getRegion().isLocationModifiedDuringGame(block.location())) {
                             return;
                         }
