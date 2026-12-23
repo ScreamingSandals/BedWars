@@ -155,6 +155,9 @@ public class GameImpl implements LocalGame {
     private int calculatedMaxPlayers;
     private Task task;
     private final List<TeamImpl> teamsInGame = new ArrayList<>();
+    // O(1) player->team index; getPlayerTeam was O(teams x players) per call and is
+    // invoked on chat, death, damage, leave, respawn, hologram updates and more
+    private final Map<BedWarsPlayer, TeamImpl> playerTeamIndex = new HashMap<>();
     private final RegionImpl region = new RegionImpl();
     private TeamSelectorInventory teamSelectorInventory;
     private StatusBar statusbar;
@@ -417,10 +420,15 @@ public class GameImpl implements LocalGame {
     }
 
     public TeamImpl getPlayerTeam(BedWarsPlayer player) {
-        return teamsInGame.stream()
-                .filter(team -> team.getPlayers().contains(player))
-                .findFirst()
-                .orElse(null);
+        return playerTeamIndex.get(player);
+    }
+
+    /**
+     * Callers that mutate TeamImpl#getPlayers directly (final-death handling)
+     * must keep the index consistent.
+     */
+    public void removeFromPlayerTeamIndex(BedWarsPlayer player) {
+        playerTeamIndex.remove(player);
     }
 
     public boolean internalProcessInvalidation(@NotNull TeamImpl team, @NotNull Target target, @Nullable Player destroyer, @NotNull TargetInvalidationReason reason) {
@@ -717,6 +725,7 @@ public class GameImpl implements LocalGame {
             var team = getPlayerTeam(gamePlayer);
             if (team != null) {
                 team.getPlayers().remove(gamePlayer);
+                playerTeamIndex.remove(gamePlayer);
                 if (status == GameStatus.WAITING) {
                     if (team.getPlayers().isEmpty()) {
                         teamsInGame.remove(team);
@@ -1025,6 +1034,7 @@ public class GameImpl implements LocalGame {
 
         if (cur != null) {
             cur.getPlayers().remove(player);
+            playerTeamIndex.remove(player);
 
             if (cur.getPlayers().isEmpty()) {
                 teamsInGame.remove(cur);
@@ -1033,6 +1043,7 @@ public class GameImpl implements LocalGame {
         }
 
         teamForJoin.getPlayers().add(player);
+        playerTeamIndex.put(player, teamForJoin);
 
         Debug.info(name + ": player " + player.getName() + " joined the team " + teamForJoin.getName());
 
