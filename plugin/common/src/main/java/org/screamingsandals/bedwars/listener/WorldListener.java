@@ -283,8 +283,8 @@ public class WorldListener {
                 } else if (game.getStatus() != GameStatus.DISABLED) {
                     event.cancelled(true);
                 }
+                break;
             }
-            break;
         }
     }
 
