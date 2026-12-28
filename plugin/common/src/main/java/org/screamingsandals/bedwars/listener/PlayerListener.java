@@ -349,6 +349,8 @@ public class PlayerListener {
 
     @OnEvent
     public void onPlayerQuit(PlayerLeaveEvent event) {
+        joinGamePackets.remove(event.player().getUniqueId());
+
         if (PlayerManagerImpl.getInstance().isPlayerRegistered(event.player())) {
             var gPlayer = event.player().as(BedWarsPlayer.class);
             if (gPlayer.isInGame()) {
@@ -397,7 +399,7 @@ public class PlayerListener {
                         return;
                     }
 
-                    var jgp = joinGamePackets.get(player.getUniqueId());
+                    var jgp = joinGamePackets.remove(player.getUniqueId());
                     if (jgp != null) {
                         Debug.info("Selecting game for " + event.player().getName() + " from " + (jgp.getSendingHub() != null ? jgp.getSendingHub() : "unknown server"));
                         var game = GameManagerImpl.getInstance().getLocalGame(jgp.getGameIdentifier());
@@ -410,7 +412,6 @@ public class PlayerListener {
                             task.cancel();
                             return;
                         }
-                        joinGamePackets.remove(player.getUniqueId());
 
                         if (jgp.getSendingHub() != null) {
                             PlayerManagerImpl.getInstance().getPlayerOrCreate(player).setHubServerName(jgp.getSendingHub());
