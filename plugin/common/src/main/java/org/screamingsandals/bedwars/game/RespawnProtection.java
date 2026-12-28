@@ -59,6 +59,7 @@ public class RespawnProtection implements Runnable {
     public void runProtection() {
         if (!running) {
             running = true;
+            length = seconds;
             this.task = Tasker.runAsyncDelayedAndRepeatedly(this, 5, TaskerTime.TICKS, 20, TaskerTime.TICKS);
         }
     }
