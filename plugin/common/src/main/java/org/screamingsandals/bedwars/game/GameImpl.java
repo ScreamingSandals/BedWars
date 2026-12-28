@@ -667,6 +667,7 @@ public class GameImpl implements LocalGame {
         }
 
         players.remove(gamePlayer);
+        removeProtectedPlayer(gamePlayer);
         SignUtils.updateSigns(this);
 
         if (status == GameStatus.WAITING) {
@@ -1812,6 +1813,8 @@ public class GameImpl implements LocalGame {
     }
 
     public RespawnProtection addProtectedPlayer(BedWarsPlayer player) {
+        removeProtectedPlayer(player);
+
         int time = configurationContainer.getOrDefault(GameConfigurationContainer.RESPAWN_PROTECTION_TIME, 10);
 
         var respawnProtection = new RespawnProtection(this, player, time);
