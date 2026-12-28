@@ -60,8 +60,8 @@ public class BedWarsRelArenaMigrator implements FileMigrator {
             final var pos1 = parseLocation(migrator.getOldNode().node("loc1"));
             final var pos2 = parseLocation(migrator.getOldNode().node("loc2"));
             final var chunks = new ArrayList<Chunk>();
-            for (int x = Math.min(pos1.getChunk().getX(), pos2.getChunk().getX()); x <= Math.max(pos1.getChunk().getX(), pos2.getChunk().getX()); x += 16) {
-                for (int z = Math.min(pos1.getChunk().getZ(), pos2.getChunk().getZ()); z <= Math.max(pos1.getChunk().getZ(), pos2.getChunk().getZ()); z += 16) {
+            for (int x = Math.min(pos1.getChunk().getX(), pos2.getChunk().getX()); x <= Math.max(pos1.getChunk().getX(), pos2.getChunk().getX()); x++) {
+                for (int z = Math.min(pos1.getChunk().getZ(), pos2.getChunk().getZ()); z <= Math.max(pos1.getChunk().getZ(), pos2.getChunk().getZ()); z++) {
                     chunks.add(Objects.requireNonNull(world.getChunkAt(x, z)));
                 }
             }
@@ -140,7 +140,7 @@ public class BedWarsRelArenaMigrator implements FileMigrator {
                         try {
                             teamNode.node("isNewColor").set(true);
                             teamNode.node("color").set(MiscUtils.convertColorToNewFormat(bwrelteam.node("color").getString(), false));
-                            teamNode.node("maxPlayers").raw(oldNode.node("maxplayers").raw());
+                            teamNode.node("maxPlayers").raw(bwrelteam.node("maxplayers").raw());
                             teamNode.node("bed").set(MiscUtils.writeLocationToString(parseLocation(bwrelteam.node("bedhead"))));
                             teamNode.node("spawn").set(MiscUtils.writeLocationToString(parseLocation(bwrelteam.node("spawn"))));
                         } catch (SerializationException e) {
