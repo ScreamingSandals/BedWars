@@ -117,26 +117,20 @@ public class GolemListener {
             if (game.getStatus() == GameStatus.RUNNING && ironGolem.getLocation().getWorld().equals(game.getGameWorld())) {
                 for (var golem : game.getActiveSpecialItems(GolemImpl.class)) {
                     if (golem.getEntity().equals(ironGolem)) {
+                        Player player;
                         if (event.damager() instanceof Player) {
-                            var player = (Player) event.damager();
-                            if (PlayerManagerImpl.getInstance().isPlayerInGame(player)) {
-                                if (golem.getTeam() != game.getPlayerTeam(player.as(BedWarsPlayer.class))) {
-                                    return;
-                                }
-                            }
-                        } else if (event.damager() instanceof ProjectileEntity) {
-                            var shooter = event.damager().as(ProjectileEntity.class).getShooter();
-                            if (shooter instanceof Player) {
-                                var player = (Player) shooter;
-                                if (PlayerManagerImpl.getInstance().isPlayerInGame(player)) {
-                                    if (golem.getTeam() != game.getPlayerTeam(player.as(BedWarsPlayer.class))) {
-                                        return;
-                                    }
-                                }
-                            }
+                            player = (Player) event.damager();
+                        } else if (event.damager() instanceof ProjectileEntity && event.damager().as(ProjectileEntity.class).getShooter() instanceof Player) {
+                            player = (Player) event.damager().as(ProjectileEntity.class).getShooter();
+                        } else {
+                            return;
                         }
 
-                        event.cancelled(game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.FRIENDLYFIRE, false));
+                        if (PlayerManagerImpl.getInstance().isPlayerInGame(player)
+                                && golem.getTeam() == game.getPlayerTeam(player.as(BedWarsPlayer.class))
+                                && !game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.FRIENDLYFIRE, false)) {
+                            event.cancelled(true);
+                        }
                         return;
                     }
                 }
