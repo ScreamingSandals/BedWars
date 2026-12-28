@@ -49,7 +49,7 @@ public class StatsCommand extends BaseCommand {
                         .argumentBuilder(String.class, "player")
                                 .withSuggestionsProvider((c, s) -> {
                                     if (PlayerStatisticManager.isEnabled()
-                                            && (c.getSender().hasPermission(BedWarsPermission.OTHER_STATS_PERMISSION.asPermission()) && !c.getSender().hasPermission(BedWarsPermission.ADMIN_PERMISSION.asPermission()))) {
+                                            && (c.getSender().hasPermission(BedWarsPermission.OTHER_STATS_PERMISSION.asPermission()) || c.getSender().hasPermission(BedWarsPermission.ADMIN_PERMISSION.asPermission()))) {
                                         return Server.getConnectedPlayers().stream().map(Player::getName).collect(Collectors.toList());
                                     }
                                     return List.of();
