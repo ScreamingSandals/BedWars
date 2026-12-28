@@ -90,15 +90,19 @@ public class NPCManager {
 
     @OnPreDisable
     public void onPreDisable() {
-        if (!modified) {
-            return;
+        if (modified) {
+            save();
         }
 
+        npcs.forEach(BedWarsNPC::destroy);
+        npcs.clear();
+    }
+
+    private void save() {
         var node = loader.createNode();
 
         npcs.forEach(bedWarsNPC -> {
             try {
-                bedWarsNPC.destroy();
                 node.appendListNode().set(bedWarsNPC);
             } catch (SerializationException e) {
                 e.printStackTrace();
@@ -110,8 +114,6 @@ public class NPCManager {
         } catch (ConfigurateException e) {
             e.printStackTrace();
         }
-
-        npcs.clear();
     }
 
     @OnEvent
