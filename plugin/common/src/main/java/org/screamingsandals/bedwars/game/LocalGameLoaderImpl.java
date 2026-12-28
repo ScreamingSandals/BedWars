@@ -380,7 +380,7 @@ public class LocalGameLoaderImpl implements LocalGameLoader {
             {
                 var oldGameBossBarColor = configMap.node("gameBossBarColor");
                 var newGameBossBarColor = configMap.node("constant", "bossbar", "game", "color");
-                if (!newGameBossBarColor.empty() && oldGameBossBarColor.empty()) {
+                if (!oldGameBossBarColor.empty() && newGameBossBarColor.empty()) {
                     newGameBossBarColor.set(GameImpl.loadBossBarColor(oldGameBossBarColor.getString("default").toUpperCase(Locale.ROOT)));
                     oldGameBossBarColor.set(null);
                 }
