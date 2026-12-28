@@ -1312,9 +1312,9 @@ public class PlayerListener {
             var vaultPrefix = PlaceholderManager.resolveString(player, "%vault_prefix%");
             var vaultSuffix = PlaceholderManager.resolveString(player, "%vault_suffix%");
             format = format.replace("%prefix%", vaultPrefix.equals("%vault_prefix%") ? "" : vaultPrefix); // deprecated, should be migrated
-            format = format.replace("%suffix%", vaultSuffix.equals("%vault_prefix%") ? "" : vaultSuffix); // deprecated, should be migrated
+            format = format.replace("%suffix%", vaultSuffix.equals("%vault_suffix%") ? "" : vaultSuffix); // deprecated, should be migrated
             format = format.replace("%vault_prefix%", vaultPrefix.equals("%vault_prefix%") ? "" : vaultPrefix);
-            format = format.replace("%vault_suffix%", vaultSuffix.equals("%vault_prefix%") ? "" : vaultSuffix);
+            format = format.replace("%vault_suffix%", vaultSuffix.equals("%vault_suffix%") ? "" : vaultSuffix);
 
             format = MiscUtils.translateAlternateColorCodes('&', format);
 

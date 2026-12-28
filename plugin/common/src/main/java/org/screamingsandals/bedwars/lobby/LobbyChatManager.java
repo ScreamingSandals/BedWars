@@ -67,7 +67,7 @@ public class LobbyChatManager {
         var vaultPrefix = PlaceholderManager.resolveString(player, "%vault_prefix%");
         var prefix = vaultPrefix.equals("%vault_prefix%") ? Component.empty() : Component.fromLegacy(vaultPrefix);
         var vaultSuffix = PlaceholderManager.resolveString(player, "%vault_suffix%");
-        var suffix = vaultSuffix.equals("%vault_prefix%") ? Component.empty() : Component.fromLegacy(vaultSuffix);
+        var suffix = vaultSuffix.equals("%vault_suffix%") ? Component.empty() : Component.fromLegacy(vaultSuffix);
 
         // TODO: use Message to support PlaceholderManager
         if (PlayerStatisticManager.isEnabled()) {
