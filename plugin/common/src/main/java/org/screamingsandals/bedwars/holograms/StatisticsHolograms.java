@@ -259,10 +259,13 @@ public class StatisticsHolograms {
                         while (iterator.hasNext()) {
                             var hologram = iterator.next();
 
-                            if (location.getWorld().getUuid().equals(location.getWorld().getUuid())
-                                    && location.getX() == location.getX()
-                                    && location.getY() == location.getY()
-                                    && location.getZ() == location.getZ()) {
+                            var hologramLocation = hologram.location();
+
+                            if (hologramLocation != null
+                                    && hologramLocation.getWorld().getUuid().equals(location.getWorld().getUuid())
+                                    && hologramLocation.getX() == location.getX()
+                                    && hologramLocation.getY() == location.getY()
+                                    && hologramLocation.getZ() == location.getZ()) {
                                 hologram.hide();
                                 HologramManager.removeHologram(hologram);
                                 iterator.remove();
