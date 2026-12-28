@@ -33,7 +33,7 @@ import java.io.File;
 public class BedWars1058ConfigurationMigrator implements FileMigrator {
     @Override
     public void migrate(File file) throws Exception {
-        if (file.isFile()) {
+        if (!file.isFile()) {
             log.error("File '{}' not found, cannot continue with migration.", file.getName());
             return;
         }

@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 public class BedWarsRelConfigurationMigrator implements FileMigrator {
     @Override
     public void migrate(File file) throws Exception {
-        if (file.isFile()) {
+        if (!file.isFile()) {
             log.error("File '{}' not found, cannot continue with migration.", file.getName());
             return;
         }
