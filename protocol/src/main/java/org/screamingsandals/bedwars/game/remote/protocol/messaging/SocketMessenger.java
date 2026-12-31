@@ -44,7 +44,7 @@ public final class SocketMessenger implements ServerNameAwareMessenger, IgnoreCa
     private @Nullable DataOutputStream out;
     private @Nullable DataInputStream in;
     @Setter
-    private boolean running = true;
+    private volatile boolean running = true;
 
     public SocketMessenger(@NotNull String server, int port, @Nullable String identifier, @NotNull Consumer<byte @NotNull []> packetHandler, @NotNull Consumer<@NotNull Runnable> threadCreator) {
         this.server = server;
@@ -108,6 +108,14 @@ public final class SocketMessenger implements ServerNameAwareMessenger, IgnoreCa
         });
 
         return out;
+    }
+
+    /**
+     * Stops this messenger and closes the connection to the relay.
+     * Safe to call when no connection has been opened yet, and safe to call more than once.
+     */
+    public synchronized void stop() throws IOException {
+        stopConnection();
     }
 
     private void stopConnection() throws IOException {

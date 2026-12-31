@@ -140,6 +140,13 @@ public class ProtocolManagerImpl extends ProtocolManager {
             CustomPayload.unregisterIncomingChannel(registration);
             registration = null;
         }
+        if (messenger instanceof SocketMessenger socketMessenger) {
+            try {
+                socketMessenger.stop();
+            } catch (IOException e) {
+                logger.error("Could not stop socket messenger", e);
+            }
+        }
         messenger = null;
     }
 
